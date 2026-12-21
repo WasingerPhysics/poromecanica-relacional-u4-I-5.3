@@ -5,5 +5,5 @@ Implementación computacional de referencia para el artículo:
 
 ## Archivos del Repositorio (Licencia Apache-2.0)
 
-* `interior_terrestre_radiactividad_u4.py`: Modelado sin parámetros libres del acoplamiento núcleo--manto--litosfera: activación de geodinamo composicional por doble difusión en $B_\chi = 0.383 \approx 1/\phi^2$, presupuesto radiogénico global ($\mathrm{Ur} = 0.390$, $Q_{\text{rad}} = 17.9\ \text{TW}$ de $46.0\ \text{TW}$ observados y supervivencia del $77.1\%$ de las pilas LLSVPs en $4.5\ \text{Ga}$), ruptura hacia tectónica de placas en $`\mathrm{Wi}_{\mathcal{D}} = 0.9100 = \Xi_{\mathrm{ruptura}}`$
-, y deducción analítica de los exponentes sísmicos globales de Gutenberg--Richter ($b = 1.002$) y Omori--Utsu ($`p = 1.000`$) (Figuras 1 y 2).
+* `interior_terrestre_radiactividad_u4.py`: Modelado sin parámetros libres del acoplamiento núcleo--manto--litosfera: activación de geodinamo composicional por doble difusión en $B_\chi = 0.383 \approx 1/\phi^2$, presupuesto radiogénico global ($\mathrm{Ur} = 0.390$, $Q_{\text{rad}} = 17.9\ \text{TW}$ de $46.0\ \text{TW}$ observados y supervivencia del $77.1\%$ de las pilas LLSVPs en $4.5\ \text{Ga}$), ruptura hacia tectónica de placas en Wi<sub>𝒟</sub> = 0.9100 = Ξ<sub>ruptura</sub>
+, y deducción analítica de los exponentes sísmicos globales de Gutenberg--Richter ($b = 1.002$) y Omori--Utsu ($p = 1.000$) (Figuras 1 y 2).
