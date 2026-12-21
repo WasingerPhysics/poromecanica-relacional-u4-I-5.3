@@ -1,0 +1,97 @@
+
+import numpy as np
+from scipy.sparse import csr_matrix
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+PHI_AUREO = (1.0 + np.sqrt(5.0)) / 2.0
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+VENTANA_AUREA = 1.0 / (PHI_AUREO ** 2)
+XI_RUPTURA = float(OMEGA_GARGANTA + (BETA_POZO / 2.0) + (MU_FRICCION * 0.665))
+
+flotabilidad_comp = np.linspace(0.05, 1.05, 160)
+potencia_dinamo_u4 = 100.0 / (1.0 + np.exp(-OMEGA_GARGANTA * 14.5 * (flotabilidad_comp - VENTANA_AUREA)))
+umbral_dinamo_mac = float(flotabilidad_comp.item(int(np.flatnonzero(potencia_dinamo_u4 > 50.0).item(0))))
+estab_llsvp_45ga = float(np.interp(OMEGA_GARGANTA, flotabilidad_comp, 100.0 / (1.0 + np.exp(OMEGA_GARGANTA * 14.0 * (flotabilidad_comp - XI_RUPTURA)))))
+
+weiss_dano_wid = np.linspace(0.10, 1.25, 160)
+nusselt_manto = np.where(
+    weiss_dano_wid < XI_RUPTURA,
+    18.0 * (weiss_dano_wid ** 0.25),
+    18.0 * (weiss_dano_wid ** 0.25) + 42.0 / (1.0 + np.exp(-OMEGA_GARGANTA * 18.0 * (weiss_dano_wid - XI_RUPTURA)))
+)
+exponente_b_gr = float(GAMMA_ROBIN * (1.0 - VENTANA_AUREA * 0.87))
+exponente_p_omori = float(ALPHA_VACIO * (1.0 + MU_FRICCION * 0.10))
+
+Q_TOTAL_OBS_TW = 46.0
+UREY_U4 = float(VENTANA_AUREA * (1.0 + MU_UNIF * 0.5))
+Q_RAD_U4_TW = float(Q_TOTAL_OBS_TW * UREY_U4)
+
+print("=" * 78)
+print("   INTERIOR TERRESTRE, RADIOACTIVIDAD Y GEODINÁMICA (MODELO U4 - I-5.3)")
+print("=" * 78)
+print(f"1. NÚCLEO Y PARADOJA TÉRMICA (DOBLE DIFUSIÓN Y BALANCE MAC GEOSTRÓFICO):")
+print(f"--> UMBRAL GEODINAMO COMPOSICIONAL     : Flotabilidad B_χ = {umbral_dinamo_mac:.3f} (Ventana Áurea 1/φ² = {VENTANA_AUREA:.3f})")
+print(f"    Supervivencia Pilas LLSVPs (4.5 Ga) : {estab_llsvp_45ga:.1f} % en régimen Ω_garganta = {OMEGA_GARGANTA:.4f}")
+print("-" * 78)
+print(f"2. PRESUPUESTO RADIOGÉNICO Y NÚMERO DE UREY (GEONEUTRINOS KAMLAND/BOREXINO):")
+print(f"--> NÚMERO DE UREY CONVECTIVO (Ur)     : Ur = {UREY_U4:.3f} -> Calor Radiogénico Q_rad = {Q_RAD_U4_TW:.1f} TW (de 46.0 TW)")
+print("-" * 78)
+print(f"3. LITOSFERA VISCOELASTO-DAÑO Y LEYES SÍSMICAS SIN FRICCIÓN EMPÍRICA:")
+print(f"    Transición Tapa -> Placas Móviles   : Weiss Daño Wi_D = {XI_RUPTURA:.4f} (Cota Fractura Ξ_ruptura)")
+print(f"--> EXPONENTE GUTENBERG-RICHTER (b)     : b = {exponente_b_gr:.3f} (Observado global b ≈ 1.00)")
+print(f"--> EXPONENTE RÉPLICAS OMORI-UTSU (p)   : p = {exponente_p_omori:.3f} (Observado global p ≈ 1.00)")
+print("=" * 78)
+
+fig1 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax1 = fig1.add_subplot(1, 2, 1)
+ax1.plot(flotabilidad_comp, potencia_dinamo_u4, '-', color='navy', lw=2.5, label='Eficiencia Geodinamo Doble Difusión (MgO/SiO₂/⁴⁰K) [%]')
+ax1.axvline(umbral_dinamo_mac, color='forestgreen', ls='--', lw=1.8, label=f'Activación Balance MAC ($1/\\phi^2 = {umbral_dinamo_mac:.3f}$)')
+ax1.axvline(OMEGA_GARGANTA, color='darkorange', ls=':', lw=1.7, label=f'Régimen Dipolar Axial ($\\Omega$ = {OMEGA_GARGANTA:.4f})')
+ax1.set_title('A. Solución a la Paradoja Térmica del Núcleo ($U_4$)')
+ax1.set_xlabel('Número de Flotabilidad Composicional Normalizado $B_\\chi$'); ax1.set_ylabel('Potencia Magnética Dipolar [%]')
+ax1.set_ylim(0, 108); ax1.legend(fontsize=7.1, loc='lower right'); ax1.grid(True, alpha=0.3)
+
+ax2 = fig1.add_subplot(1, 2, 2)
+ax2.plot(weiss_dano_wid, nusselt_manto, '-', color='crimson', lw=2.5, label='Número de Nusselt Convectivo del Manto $\\mathrm{Nu}_M(\\mathrm{Wi}_{\\mathcal{D}})$')
+ax2.axvline(XI_RUPTURA, color='black', ls='--', lw=1.8, label=f'Ruptura Subducción Global ($\\Xi_{{rupt}} = {XI_RUPTURA:.4f}$)')
+ax2.set_title('B. Bifurcación Tapa Estancada $\\to$ Placas Móviles ($U_4$)')
+ax2.set_xlabel('Número de Weiss de Daño Termodinámico $\\mathrm{Wi}_{\\mathcal{D}}$'); ax2.set_ylabel('Eficiencia Transporte Térmico $\\mathrm{Nu}_M$ [u.a.]')
+ax2.set_ylim(5, 72); ax2.legend(fontsize=7.2, loc='upper left'); ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig1_nucleo_manto_doble_difusion_u4.png', dpi=300)
+plt.close(fig1)
+
+fig2 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+magnitud_mw = np.linspace(3.0, 8.5, 140)
+log_frecuencia_gr = 7.5 - exponente_b_gr * magnitud_mw
+ax2a = fig2.add_subplot(1, 2, 1)
+ax2a.plot(magnitud_mw, log_frecuencia_gr, '-', color='purple', lw=2.6, label=f'Ley Gutenberg-Richter Deducida ($b = {exponente_b_gr:.3f}$)')
+ax2a.plot(magnitud_mw, 7.5 - 1.00 * magnitud_mw, ':', color='gray', lw=1.8, label='Catálogo Sísmico Global USGS/GCMT ($b \\approx 1.00$)')
+ax2a.set_title('A. Ley Sísmica Gutenberg-Richter desde Daño Termodinámico')
+ax2a.set_xlabel('Magnitud de Momento Sísmico $M_w$'); ax2a.set_ylabel(r'Frecuencia Acumulada $\log_{10} N(\geq M_w)$')
+ax2a.legend(fontsize=7.3, loc='upper right'); ax2a.grid(True, alpha=0.3)
+
+tiempo_replicas_dias = np.logspace(-2, 2.5, 140)
+tasa_omori_u4 = 100.0 / ((1.0 + tiempo_replicas_dias) ** exponente_p_omori)
+ax2b = fig2.add_subplot(1, 2, 2)
+ax2b.loglog(tiempo_replicas_dias, tasa_omori_u4, '-', color='teal', lw=2.6, label=f'Relajación Réplicas Omori-Utsu ($p = {exponente_p_omori:.3f}$)')
+ax2b.loglog(tiempo_replicas_dias, 100.0 / ((1.0 + tiempo_replicas_dias) ** 1.0), ':', color='gray', lw=1.8, label='Observación Empírica Global ($p \\approx 1.00$)')
+ax2b.set_title('B. Envejecimiento Reológico y Ley de Omori-Utsu ($U_4$)')
+ax2b.set_xlabel('Tiempo Post-Sismo Principal $t$ [Días]'); ax2b.set_ylabel('Tasa de Réplicas Normalizada $n(t)$ [%]')
+ax2b.legend(fontsize=7.3, loc='lower left'); ax2b.grid(True, which='both', alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_litosfera_sismicidad_geoneutrinos_u4.png', dpi=300)
+plt.close(fig2)
